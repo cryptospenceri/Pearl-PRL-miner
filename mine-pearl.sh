@@ -39,7 +39,7 @@ KRIG_LINUX_ARCHIVE="krig-miner-1.8.2-linux-x64.tar.gz"
 KRIG_LINUX_SHA256="c23bd258d50d27e2d8806bd70776526b05e2ee382a7bc10c09048a38edd777d4"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CONFIG_FILE="${SCRIPT_DIR}/config.txt"
+CONFIG_FILE="${SCRIPT_DIR}/PUT INFO HERE.txt"
 MINERS_DIR="${SCRIPT_DIR}/miners"
 MINER_PID=""
 
@@ -74,8 +74,8 @@ say_box() {
 
 load_config() {
   if [[ ! -f "${CONFIG_FILE}" ]]; then
-    say "I cannot find config.txt next to this script."
-    say "Please keep config.txt in the same folder as mine-pearl.sh."
+    say "I cannot find PUT INFO HERE.txt next to this script."
+    say "Please keep PUT INFO HERE.txt in the same folder as mine-pearl.sh."
     exit 1
   fi
 
@@ -108,7 +108,7 @@ validate_settings() {
     say "You still need to add your wallet address."
     say "A wallet address is like your account number for coins."
     say "1. Open the official Pearl Wallet and copy your address (it starts with prl1)."
-    say "2. Open config.txt in this folder."
+    say "2. Open PUT INFO HERE.txt in this folder."
     say "3. Replace PASTE-YOUR-ADDRESS-HERE with your address."
     say "4. Save the file, then run this script again."
     exit 1
@@ -118,7 +118,7 @@ validate_settings() {
     say "That wallet address does not look right."
     say "A Pearl address should start with prl1 and then have many letters and numbers."
     say "You wrote: ${WALLET}"
-    say "Please fix the WALLET line in config.txt and try again."
+    say "Please fix the WALLET line in PUT INFO HERE.txt and try again."
     exit 1
   fi
 
@@ -138,7 +138,7 @@ validate_settings() {
     ""|auto|forge|peak|srb|srbminer|krig|krig-miner) ;;
     *)
       say "I do not know the miner named '${MINER_CHOICE}'."
-      say "In config.txt, set MINER to auto, forge, peak, srb, or krig."
+      say "In PUT INFO HERE.txt, set MINER to auto, forge, peak, srb, or krig."
       exit 1
       ;;
   esac
@@ -190,7 +190,7 @@ choose_miner() {
   # Fallback chain is tried later if a download or start fails.
   if [[ "${MINER_CHOICE}" != "auto" ]]; then
     CHOSEN_MINER="${MINER_CHOICE}"
-    CHOSEN_REASON="You chose this miner in config.txt."
+    CHOSEN_REASON="You chose this miner in PUT INFO HERE.txt."
     return
   fi
 
@@ -274,7 +274,7 @@ choose_pool() {
     if [[ "${POOL_HOST}" == "${POOL_PORT}" || -z "${POOL_PORT}" ]]; then
       POOL_PORT="7048"
     fi
-    POOL_PICK_REASON="You set this pool in config.txt."
+    POOL_PICK_REASON="You set this pool in PUT INFO HERE.txt."
     return
   fi
 

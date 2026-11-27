@@ -38,7 +38,7 @@ $KrigWinZip  = "krig-miner-1.8.2-win-x64.zip"
 $KrigWinSha  = "5229a95db3f8b0ded5f746d8f114f8b677e8ed79b235b663319125f488ab88ee"
 
 $ScriptDir   = Split-Path -Parent $MyInvocation.MyCommand.Path
-$ConfigFile  = Join-Path $ScriptDir "config.txt"
+$ConfigFile  = Join-Path $ScriptDir "PUT INFO HERE.txt"
 $MinersDir   = Join-Path $ScriptDir "miners"
 $MinerProc   = $null
 
@@ -72,8 +72,8 @@ function Stop-MinerSafely {
 
 function Load-Config {
     if (-not (Test-Path $ConfigFile)) {
-        Say "I cannot find config.txt next to this script."
-        Say "Please keep config.txt in the same folder as START.bat."
+        Say "I cannot find PUT INFO HERE.txt next to this script."
+        Say "Please keep PUT INFO HERE.txt in the same folder as START.bat."
         exit 1
     }
 
@@ -103,7 +103,7 @@ function Validate-Settings {
         Say "You still need to add your wallet address."
         Say "A wallet address is like your account number for coins."
         Say "1. Open the official Pearl Wallet and copy your address (it starts with prl1)."
-        Say "2. Open config.txt in this folder."
+        Say "2. Open PUT INFO HERE.txt in this folder."
         Say "3. Replace PASTE-YOUR-ADDRESS-HERE with your address."
         Say "4. Save the file, then double-click START.bat again."
         exit 1
@@ -113,7 +113,7 @@ function Validate-Settings {
         Say "That wallet address does not look right."
         Say "A Pearl address should start with prl1 and then have many letters and numbers."
         Say "You wrote: $($script:Wallet)"
-        Say "Please fix the WALLET line in config.txt and try again."
+        Say "Please fix the WALLET line in PUT INFO HERE.txt and try again."
         exit 1
     }
 
@@ -129,7 +129,7 @@ function Validate-Settings {
     $allowed = @("auto", "forge", "peak", "srb", "krig")
     if ($allowed -notcontains $script:MinerChoice) {
         Say "I do not know the miner named '$($script:MinerChoice)'."
-        Say "In config.txt, set MINER to auto, forge, peak, srb, or krig."
+        Say "In PUT INFO HERE.txt, set MINER to auto, forge, peak, srb, or krig."
         exit 1
     }
 }
@@ -198,7 +198,7 @@ function Miner-DisplayName([string]$Miner) {
 function Choose-Miner {
     if ($script:MinerChoice -ne "auto") {
         $script:ChosenMiner = $script:MinerChoice
-        $script:ChosenReason = "You chose this miner in config.txt."
+        $script:ChosenReason = "You chose this miner in PUT INFO HERE.txt."
         return
     }
 
@@ -262,7 +262,7 @@ function Choose-Pool {
             $script:PoolHost = $raw
             $script:PoolPort = "7048"
         }
-        $script:PoolPickReason = "You set this pool in config.txt."
+        $script:PoolPickReason = "You set this pool in PUT INFO HERE.txt."
         return
     }
 

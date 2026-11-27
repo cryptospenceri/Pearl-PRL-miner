@@ -32,17 +32,17 @@ You can stop anytime with **Ctrl+C**. This tool does **not** start when your com
 
 ### On Windows
 
-1. Open `config.txt` and paste your Pearl wallet address over `PASTE-YOUR-ADDRESS-HERE`. (A wallet address is like your account number for coins. It starts with `prl1`.)
+1. Open `PUT INFO HERE.txt` and paste your Pearl wallet address over `PASTE-YOUR-ADDRESS-HERE`. (A wallet address is like your account number for coins. It starts with `prl1`.)
 2. Double-click `START.bat`.
 3. Leave the window open. The first time, it may download a miner and pick the closest pool. When you see the word `accepted`, you are mining.
 
 ### On Linux
 
-1. Open `config.txt` and paste your Pearl wallet address over `PASTE-YOUR-ADDRESS-HERE`. (A wallet address is like your account number for coins. It starts with `prl1`.)
+1. Open `PUT INFO HERE.txt` and paste your Pearl wallet address over `PASTE-YOUR-ADDRESS-HERE`. (A wallet address is like your account number for coins. It starts with `prl1`.)
 2. In this folder, run: `chmod +x mine-pearl.sh && ./mine-pearl.sh`
 3. Leave the terminal open. The first time, it may download a miner and pick the closest pool. When you see the word `accepted`, you are mining.
 
-That's it. You can leave `POOL=auto` and `MINER=auto` in `config.txt`.
+That's it. You can leave `POOL=auto` and `MINER=auto` in `PUT INFO HERE.txt`.
 
 ---
 
@@ -80,7 +80,7 @@ Then it chooses a program:
 3. **Both Nvidia and AMD** → **KRig**, so both chips can work in one program, with a **0%** miner fee on Kryptex.
 4. **Can't tell** → **SRBMiner-MULTI** (version 3.9.1), which works on Nvidia and AMD, with a **2%** miner fee.
 
-You can choose one yourself in `config.txt` by setting `MINER=` to `forge`, `peak`, `krig`, or `srb`.
+You can choose one yourself in `PUT INFO HERE.txt` by setting `MINER=` to `forge`, `peak`, `krig`, or `srb`.
 
 The starter only downloads the miner it needs, from the official GitHub release, and checks a checksum so the file was not damaged.
 
@@ -91,7 +91,7 @@ Kryptex says some of these miners can use **gzip compression** (a way to send le
 ## Setup, a little more slowly
 
 1. **Get a wallet address.** Open the official Pearl Wallet and copy the long `prl1...` text. You can share this address to get paid, but never share any recovery words or passwords.
-2. **Edit `config.txt`.** Put your address after `WALLET=`. You can also change:
+2. **Edit `PUT INFO HERE.txt`.** Put your address after `WALLET=`. You can also change:
    - `WORKER` — a short name for this computer, like `home-pc` (letters and numbers only, no spaces)
    - `POOL` — leave it on `auto` to pick the closest region, or type a pool yourself
    - `MINER` — leave it on `auto`, or pick one of the names above
