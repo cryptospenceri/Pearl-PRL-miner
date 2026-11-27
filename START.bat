@@ -31,12 +31,13 @@ REM The new window already added the exclusion and ran the miner.
 exit /b 0
 
 :ExclusionFailed
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Write-Host 'I could not add the Windows Security exclusion automatically. Add this folder by hand. Read the README section: If Windows Defender blocks it.' -ForegroundColor Yellow"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0help-bot.ps1" -Code not-admin -Continue
 goto RunMiner
 
 :AddExclusion
 set "PEARL_ROOT=%ROOT%"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "try { $p = $env:PEARL_ROOT.TrimEnd('\'); $hit = $false; foreach ($e in @((Get-MpPreference -ErrorAction Stop).ExclusionPath)) { if ($e -and ($e.TrimEnd('\') -ieq $p)) { $hit = $true } }; if (-not $hit) { Add-MpPreference -ExclusionPath $p -ErrorAction Stop }; Write-Host 'Added Windows Security exclusion for this folder.' -ForegroundColor Green; exit 0 } catch { Write-Host 'I could not add the Windows Security exclusion automatically. Add this folder by hand. Read the README section: If Windows Defender blocks it.' -ForegroundColor Yellow; exit 1 }"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "try { $p = $env:PEARL_ROOT.TrimEnd('\'); $hit = $false; foreach ($e in @((Get-MpPreference -ErrorAction Stop).ExclusionPath)) { if ($e -and ($e.TrimEnd('\') -ieq $p)) { $hit = $true } }; if (-not $hit) { Add-MpPreference -ExclusionPath $p -ErrorAction Stop }; Write-Host 'Added Windows Security exclusion for this folder.' -ForegroundColor Green; exit 0 } catch { exit 1 }"
+if errorlevel 1 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0help-bot.ps1" -Code not-admin -Continue
 
 :RunMiner
 echo.
@@ -53,7 +54,7 @@ set "ERR=%ERRORLEVEL%"
 echo.
 if not "%ERR%"=="0" (
   echo The miner stopped with an error.
-  echo If you need help, read the README in this folder.
+  echo Pearl Helper should have explained it above. You can also read the README in this folder.
 ) else (
   echo The miner has stopped. You can close this window.
 )

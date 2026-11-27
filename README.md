@@ -4,6 +4,8 @@ A simple starter that helps you mine **Pearl (PRL)** on the [Kryptex pool](https
 
 It looks at your graphics chip, picks a good mining program, and connects to the closest pool computer. This project does **not** include the mining program itself. The first time you run it, the starter can download the official file from the author's GitHub page.
 
+When something goes wrong, Pearl Helper explains it and tells you what to do — free, no account.
+
 ---
 
 ## Please read this first: the 2% fee

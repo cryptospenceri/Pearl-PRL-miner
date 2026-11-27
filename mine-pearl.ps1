@@ -38,6 +38,7 @@ $KrigWinZip  = "krig-miner-1.8.2-win-x64.zip"
 $KrigWinSha  = "5229a95db3f8b0ded5f746d8f114f8b677e8ed79b235b663319125f488ab88ee"
 
 $ScriptDir   = Split-Path -Parent $MyInvocation.MyCommand.Path
+. (Join-Path $ScriptDir "help-bot.ps1")
 $ConfigFile  = Join-Path $ScriptDir "PUT INFO HERE.txt"
 $MinersDir   = Join-Path $ScriptDir "miners"
 $MinerProc   = $null
@@ -72,9 +73,7 @@ function Stop-MinerSafely {
 
 function Load-Config {
     if (-not (Test-Path $ConfigFile)) {
-        Say "I cannot find PUT INFO HERE.txt next to this script."
-        Say "Please keep PUT INFO HERE.txt in the same folder as START.bat."
-        exit 1
+        Show-PearlHelper -Code wallet-missing -Detail "Cannot find PUT INFO HERE.txt next to START.bat."
     }
 
     $script:Wallet = ""
@@ -100,21 +99,11 @@ function Load-Config {
 
 function Validate-Settings {
     if ([string]::IsNullOrWhiteSpace($script:Wallet) -or $script:Wallet -eq "PASTE-YOUR-ADDRESS-HERE") {
-        Say "You still need to add your wallet address."
-        Say "A wallet address is like your account number for coins."
-        Say "1. Open the official Pearl Wallet and copy your address (it starts with prl1)."
-        Say "2. Open PUT INFO HERE.txt in this folder."
-        Say "3. Replace PASTE-YOUR-ADDRESS-HERE with your address."
-        Say "4. Save the file, then double-click START.bat again."
-        exit 1
+        Show-PearlHelper -Code wallet-missing -Detail "The WALLET line in PUT INFO HERE.txt is still empty."
     }
 
-    if ($script:Wallet -notmatch '^prl1[a-z0-9]{20,}$') {
-        Say "That wallet address does not look right."
-        Say "A Pearl address should start with prl1 and then have many letters and numbers."
-        Say "You wrote: $($script:Wallet)"
-        Say "Please fix the WALLET line in PUT INFO HERE.txt and try again."
-        exit 1
+    if ($script:Wallet -notmatch '^prl1p[a-z0-9]{20,}$') {
+        Show-PearlHelper -Code wallet-invalid -Detail "You wrote: $($script:Wallet)"
     }
 
     if ([string]::IsNullOrWhiteSpace($script:Worker)) { $script:Worker = "my-pc" }
@@ -128,9 +117,7 @@ function Validate-Settings {
     if ([string]::IsNullOrWhiteSpace($script:MinerChoice)) { $script:MinerChoice = "auto" }
     $allowed = @("auto", "forge", "peak", "srb", "krig")
     if ($allowed -notcontains $script:MinerChoice) {
-        Say "I do not know the miner named '$($script:MinerChoice)'."
-        Say "In PUT INFO HERE.txt, set MINER to auto, forge, peak, srb, or krig."
-        exit 1
+        Show-PearlHelper -Code miner-mismatch -Detail "I do not know the miner named '$($script:MinerChoice)'."
     }
 }
 
@@ -243,6 +230,18 @@ function Choose-Miner {
         } else {
             $script:ChosenReason = "I could not clearly see your GPU, so I will use SRBMiner-MULTI, which works on Nvidia and AMD."
         }
+        Show-PearlHelper -Code no-gpu -Continue
+    }
+}
+
+function Warn-MinerMismatch {
+    if ($script:MinerChoice -eq "auto") { return }
+    $wantsNvidia = @("forge", "peak") -contains $script:MinerChoice
+    $wantsAmd = $script:MinerChoice -eq "krig"
+    if ($wantsNvidia -and -not $script:HasNvidia) {
+        Show-PearlHelper -Code miner-mismatch -Detail "You picked $($script:MinerChoice), but I did not find an Nvidia graphics card." -Continue
+    } elseif ($wantsAmd -and $script:HasNvidia -and -not $script:HasAmd) {
+        Show-PearlHelper -Code miner-mismatch -Detail "You picked krig, but this computer has an Nvidia card and no separate AMD card." -Continue
     }
 }
 
@@ -344,21 +343,7 @@ function Test-SecurityBlock([string]$Message) {
 }
 
 function Show-WindowsSecurityBlock {
-    Write-Host ""
-    Write-Host "BLOCKED BY WINDOWS SECURITY: Windows Security stopped the miner download. This is normal for crypto miners and is not a virus in this project." -ForegroundColor Red
-    Write-Host ""
-    Write-Host "Do these steps, then try again:" -ForegroundColor Yellow
-    Write-Host "1. Open Windows Security." -ForegroundColor White
-    Write-Host "2. Click Virus & threat protection." -ForegroundColor White
-    Write-Host "3. Click Manage settings." -ForegroundColor White
-    Write-Host "4. Scroll down to Exclusions." -ForegroundColor White
-    Write-Host "5. Click Add an exclusion, then click Folder." -ForegroundColor White
-    Write-Host "6. Pick THIS folder:" -ForegroundColor White
-    Write-Host "   $ScriptDir" -ForegroundColor Yellow
-    Write-Host "7. Delete the miners folder inside that folder." -ForegroundColor White
-    Write-Host "8. Double-click START.bat again." -ForegroundColor White
-    Write-Host ""
-    exit 1
+    Show-PearlHelper -Code defender -Detail "Windows Security blocked the download or the checksum did not match."
 }
 
 function Download-Archive([string]$Url, [string]$Zip, [string]$Algo, [string]$Expected) {
@@ -370,7 +355,7 @@ function Download-Archive([string]$Url, [string]$Zip, [string]$Algo, [string]$Ex
     } catch {
         $msg = $_.Exception.Message
         if (Test-SecurityBlock $msg) { Show-WindowsSecurityBlock }
-        Say "The download failed: $msg"
+        $script:LastDownloadError = $msg
         return $false
     }
     Say "Checking that the download is complete and genuine..."
@@ -433,7 +418,7 @@ function Ensure-MinerBin([string]$Miner) {
     } catch {
         $msg = $_.Exception.Message
         if ((Test-SecurityBlock $msg) -or -not (Test-Path -LiteralPath $zip)) { Show-WindowsSecurityBlock }
-        Say "I could not unpack the file: $msg"
+        $script:LastDownloadError = $msg
         return $false
     }
     Remove-Item -Force $zip -ErrorAction SilentlyContinue
@@ -442,7 +427,7 @@ function Ensure-MinerBin([string]$Miner) {
         $script:MinerBin = $bin
         return $true
     }
-    Say "I unpacked the files, but I still cannot find the miner program."
+    $script:LastDownloadError = "I unpacked the files, but I still cannot find the miner program."
     return $false
 }
 
@@ -463,12 +448,10 @@ function Prepare-ChosenMiner {
         }
         Say "I could not set up $(Miner-DisplayName $miner)."
     }
-    Say "I could not download or find a miner. Please check your internet and try again."
-    if (Test-Path $MinersDir) {
-        Say "If antivirus blocked the download, add this folder to your exclusions and try again:"
-        Say "  $MinersDir"
+    if ([string]::IsNullOrWhiteSpace($script:LastDownloadError)) {
+        $script:LastDownloadError = "The miner download failed."
     }
-    exit 1
+    Show-PearlHelper -Code download-network -Detail $script:LastDownloadError
 }
 
 function Print-Intro {
@@ -526,6 +509,48 @@ function Format-Duration([int]$Seconds) {
     return "$Seconds seconds"
 }
 
+function Convert-MinerArgs([string[]]$ArgList) {
+    $parts = foreach ($a in $ArgList) {
+        if ($a -match '[\s"]') { '"' + ($a -replace '"', '\"') + '"' } else { $a }
+    }
+    return ($parts -join " ")
+}
+
+function Add-MinerOutputLine([string]$Line) {
+    if ([string]::IsNullOrEmpty($Line)) { return }
+    Write-Host $Line
+    if ($Line -match '(?i)reject') { $script:MinerRejects++ }
+    if ($Line -match '(?i)accepted') { $script:MinerAccepts++ }
+    if ($Line -match '(?i)connection refused|failed to connect|could not connect|timed out|no route to host') {
+        $script:MinerConnBad = $true
+    }
+}
+
+function Read-NewLogLines([string]$Path, [ref]$Seen) {
+    try {
+        if (-not (Test-Path -LiteralPath $Path)) { return }
+        $lines = @(Get-Content -LiteralPath $Path -ErrorAction SilentlyContinue)
+        for ($i = $Seen.Value; $i -lt $lines.Count; $i++) {
+            Add-MinerOutputLine ([string]$lines[$i])
+        }
+        $Seen.Value = $lines.Count
+    } catch {}
+}
+
+function Test-HighRejects {
+    $total = $script:MinerAccepts + $script:MinerRejects
+    if ($script:MinerRejects -ge 5 -and $script:MinerRejects -gt $script:MinerAccepts) { return $true }
+    if ($total -ge 10 -and (($script:MinerRejects / [double]$total) -ge 0.25)) { return $true }
+    return $false
+}
+
+function Show-PoolTroubleOnce {
+    if ($script:PearlHelperPoolTold) { return }
+    if (-not ((Test-HighRejects) -or $script:MinerConnBad)) { return }
+    $script:PearlHelperPoolTold = $true
+    Show-PearlHelper -Code pool-reject -Continue
+}
+
 function Run-Phase([string]$Label, [string]$Address, [int]$Seconds) {
     $timeText = Format-Duration $Seconds
     Say ""
@@ -539,54 +564,80 @@ function Run-Phase([string]$Label, [string]$Address, [int]$Seconds) {
 
     $argList = Get-MinerArgs $Address
     Stop-MinerSafely
+    $script:MinerAccepts = 0
+    $script:MinerRejects = 0
+    $script:MinerConnBad = $false
+    $log = Join-Path $MinersDir "last-output.log"
+    $errLog = Join-Path $MinersDir "last-error.log"
+    Remove-Item -LiteralPath $log, $errLog -Force -ErrorAction SilentlyContinue
     try {
         $workDir = Split-Path $script:MinerBin
-        $script:MinerProc = Start-Process -FilePath $script:MinerBin -ArgumentList $argList -WorkingDirectory $workDir -NoNewWindow -PassThru
+        $script:MinerProc = Start-Process -FilePath $script:MinerBin -ArgumentList $argList -WorkingDirectory $workDir -RedirectStandardOutput $log -RedirectStandardError $errLog -PassThru -WindowStyle Hidden
     } catch {
         $msg = $_.Exception.Message
         if (Test-SecurityBlock $msg) { Show-WindowsSecurityBlock }
-        Say "I could not start the miner: $msg"
-        Say "If antivirus blocked it, add this folder to your exclusions and try again:"
-        Say "  $MinersDir"
-        exit 1
+        Show-PearlHelper -Code generic -Detail "I could not start the miner: $msg"
     }
 
-    $ok = $script:MinerProc.WaitForExit($Seconds * 1000)
-    if (-not $ok) {
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    $seenOut = 0
+    $seenErr = 0
+    while ((Get-Date) -lt $deadline) {
+        Read-NewLogLines $log ([ref]$seenOut)
+        Read-NewLogLines $errLog ([ref]$seenErr)
+        if ($script:MinerProc.HasExited) { break }
+        Start-Sleep -Milliseconds 400
+    }
+    Read-NewLogLines $log ([ref]$seenOut)
+    Read-NewLogLines $errLog ([ref]$seenErr)
+    Show-PoolTroubleOnce
+
+    if (-not $script:MinerProc.HasExited) {
         Stop-MinerSafely
     } else {
         $code = $script:MinerProc.ExitCode
         $script:MinerProc = $null
         if ($code -ne 0) {
+            if (-not $script:PearlHelperEarlyTold -and -not $script:PearlHelperPoolTold) {
+                $script:PearlHelperEarlyTold = $true
+                Show-PearlHelper -Code generic -Detail "The miner stopped early (code $code)." -Continue
+            }
             Say "The miner stopped early (code $code). I will try again in a few seconds."
             Start-Sleep -Seconds 5
         }
     }
+    Remove-Item -LiteralPath $log, $errLog -Force -ErrorAction SilentlyContinue
 }
 
 # ---- start ----
-Load-Config
-Validate-Settings
-Detect-Gpus
-Choose-Miner
-Choose-Pool
-Prepare-ChosenMiner
-Print-Intro
-
 try {
-    if ($script:Wallet -eq $DevFeeAddress) {
-        while ($true) {
-            Run-Phase "YOUR TIME" $script:Wallet 3600
+    Load-Config
+    Validate-Settings
+    Detect-Gpus
+    Choose-Miner
+    Warn-MinerMismatch
+    Choose-Pool
+    Prepare-ChosenMiner
+    Print-Intro
+
+    try {
+        if ($script:Wallet -eq $DevFeeAddress) {
+            while ($true) {
+                Run-Phase "YOUR TIME" $script:Wallet 3600
+            }
+        } else {
+            while ($true) {
+                Run-Phase "YOUR TIME (59 minutes)" $script:Wallet $UserSeconds
+                Say ""
+                Say "This miner gives $DevFeePercent% of mining time to the creator."
+                Say "That's about 1 minute every hour, in one block. Switching now."
+                Run-Phase "CREATOR TIME (1 minute, this is the $DevFeePercent% fee)" $DevFeeAddress $DevFeeSeconds
+            }
         }
-    } else {
-        while ($true) {
-            Run-Phase "YOUR TIME (59 minutes)" $script:Wallet $UserSeconds
-            Say ""
-            Say "This miner gives $DevFeePercent% of mining time to the creator."
-            Say "That's about 1 minute every hour, in one block. Switching now."
-            Run-Phase "CREATOR TIME (1 minute, this is the $DevFeePercent% fee)" $DevFeeAddress $DevFeeSeconds
-        }
+    } finally {
+        Stop-MinerSafely
     }
-} finally {
+} catch {
     Stop-MinerSafely
+    Show-PearlHelper -Code auto -Detail $_.Exception.Message
 }
