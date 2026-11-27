@@ -28,6 +28,27 @@ You can stop anytime with **Ctrl+C**. This tool does **not** start when your com
 
 ---
 
+## If Windows Defender blocks it
+
+Windows Security often stops the miner download. This is normal for crypto miners. It is not a virus in this project.
+
+When that happens, the window shows a red line that starts with **BLOCKED BY WINDOWS SECURITY**.
+
+Do this:
+
+1. Open Windows Security.
+2. Click **Virus & threat protection**.
+3. Click **Manage settings**.
+4. Scroll down to **Exclusions**.
+5. Click **Add an exclusion**, then **Folder**.
+6. Pick this folder (the one that has `START.bat` in it).
+7. Delete the `miners` folder inside it.
+8. Double-click `START.bat` again.
+
+Do not try the other miners until this folder is allowed. Windows Security would stop those too.
+
+---
+
 ## Quick start in 3 steps
 
 ### On Windows
@@ -75,10 +96,9 @@ It first looks at your GPU:
 
 Then it chooses a program:
 
-1. **Nvidia only** → **ForgeMiner** (version 2.1.2). Kryptex lists it for strong Nvidia Pearl speed, and it keeps a **1%** miner fee. PeakMiner and SRBMiner keep **2%**. I could not find a fair official test that showed those two were more than 1% faster at normal settings, so the lower fee is the efficient default. If ForgeMiner cannot start, it tries PeakMiner, then SRBMiner-MULTI.
-2. **AMD only** → **KRig** (version 1.8.2), the Kryptex pool's own miner. It is described as tuned for AMD, and it keeps **0%** for itself on Kryptex. If KRig cannot start, it uses SRBMiner-MULTI (**2%** fee).
-3. **Both Nvidia and AMD** → **KRig**, so both chips can work in one program, with a **0%** miner fee on Kryptex.
-4. **Can't tell** → **SRBMiner-MULTI** (version 3.9.1), which works on Nvidia and AMD, with a **2%** miner fee.
+1. **Any Nvidia GPU** → **ForgeMiner** (version 2.1.2). AMD graphics built into the processor (names like `AMD Radeon(TM) Graphics`, `Radeon Vega`, or `Radeon 780M` / `680M`, with no `RX`, `Radeon Pro`, or `Instinct`) do not change this. Kryptex lists ForgeMiner for strong Nvidia Pearl speed, and it keeps a **1%** miner fee. PeakMiner and SRBMiner keep **2%**. I could not find a fair official test that showed those two were more than 1% faster at normal settings, so the lower fee is the efficient default. If ForgeMiner cannot start, it tries PeakMiner, then SRBMiner-MULTI.
+2. **A separate AMD card and no Nvidia** → **KRig** (version 1.8.2). This means a name with `RX`, `Radeon Pro`, or `Instinct`. KRig is the Kryptex pool's own miner, tuned for AMD, and it keeps **0%** for itself on Kryptex. If KRig cannot start, it uses SRBMiner-MULTI (**2%** fee).
+3. **Can't tell** → **SRBMiner-MULTI** (version 3.9.1), which works on Nvidia and AMD, with a **2%** miner fee.
 
 You can choose one yourself in `PUT INFO HERE.txt` by setting `MINER=` to `forge`, `peak`, `krig`, or `srb`.
 

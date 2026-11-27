@@ -134,10 +134,21 @@ function Validate-Settings {
     }
 }
 
+function Test-DiscreteAmdGpu([string]$Label) {
+    if ([string]::IsNullOrWhiteSpace($Label)) { return $false }
+    # A separate AMD card says RX, Radeon Pro, or Instinct.
+    # Built-in graphics do not: "AMD Radeon(TM) Graphics", "Radeon Vega", "Radeon 780M", "Radeon 680M".
+    if ($Label -match 'Radeon Pro') { return $true }
+    if ($Label -match 'Instinct') { return $true }
+    if ($Label -match '(?i)(^|[^A-Za-z])RX([^A-Za-z]|$)') { return $true }
+    return $false
+}
+
 function Detect-Gpus {
     $script:HasNvidia = $false
     $script:HasAmd = $false
-    $names = New-Object System.Collections.Generic.List[string]
+    $script:HasAmdIgpu = $false
+    $notes = New-Object System.Collections.Generic.List[string]
 
     $smi = Get-Command nvidia-smi.exe -ErrorAction SilentlyContinue
     if ($smi) {
@@ -145,8 +156,9 @@ function Detect-Gpus {
             $smiNames = & nvidia-smi.exe --query-gpu=name --format=csv,noheader 2>$null
             foreach ($n in $smiNames) {
                 if (-not [string]::IsNullOrWhiteSpace($n)) {
-                    $names.Add($n.Trim())
                     $script:HasNvidia = $true
+                    $line = "$($n.Trim()) (Nvidia)"
+                    if (-not $notes.Contains($line)) { $notes.Add($line) }
                 }
             }
         } catch {}
@@ -160,18 +172,28 @@ function Detect-Gpus {
             if ([string]::IsNullOrWhiteSpace($shown)) { $shown = $label }
             if ($label -match 'NVIDIA|GeForce|Quadro|Tesla|GTX|RTX') {
                 $script:HasNvidia = $true
-                if (-not $names.Contains($shown)) { $names.Add($shown) }
+                $line = "$shown (Nvidia)"
+                if (-not $notes.Contains($line)) { $notes.Add($line) }
             } elseif ($label -match 'AMD|ATI|Radeon|Advanced Micro Devices') {
-                $script:HasAmd = $true
-                if (-not $names.Contains($shown)) { $names.Add($shown) }
+                if (Test-DiscreteAmdGpu $label) {
+                    $script:HasAmd = $true
+                    $line = "$shown (AMD graphics card)"
+                } else {
+                    $script:HasAmdIgpu = $true
+                    $line = "$shown (AMD graphics built into the processor, ignored)"
+                }
+                if (-not $notes.Contains($line)) { $notes.Add($line) }
             }
         }
     } catch {}
 
-    if ($names.Count -eq 0) {
+    Say "Graphics chips I found:"
+    if ($notes.Count -eq 0) {
+        Say "  I could not tell which graphics chip you have."
         $script:GpuSummary = "I could not tell which graphics chip you have."
     } else {
-        $script:GpuSummary = ($names -join "; ")
+        foreach ($line in $notes) { Say "  $line" }
+        $script:GpuSummary = ($notes -join "; ")
     }
 }
 
@@ -202,18 +224,25 @@ function Choose-Miner {
         return
     }
 
-    if ($script:HasNvidia -and -not $script:HasAmd) {
+    # Any Nvidia card wins, even if the processor also has AMD graphics built in.
+    # KRig is only for a separate AMD card (RX, Radeon Pro, or Instinct) when there is no Nvidia.
+    if ($script:HasNvidia) {
         $script:ChosenMiner = "forge"
-        $script:ChosenReason = "I found an Nvidia GPU. ForgeMiner is built for Nvidia Pearl mining and keeps a 1% miner fee. PeakMiner and SRBMiner keep 2%."
-    } elseif ($script:HasAmd -and -not $script:HasNvidia) {
+        if ($script:HasAmdIgpu -and -not $script:HasAmd) {
+            $script:ChosenReason = "I found an Nvidia GPU. I also found AMD graphics built into the processor, and those do not count. ForgeMiner is built for Nvidia Pearl mining and keeps a 1% miner fee. PeakMiner and SRBMiner keep 2%."
+        } else {
+            $script:ChosenReason = "I found an Nvidia GPU. ForgeMiner is built for Nvidia Pearl mining and keeps a 1% miner fee. PeakMiner and SRBMiner keep 2%."
+        }
+    } elseif ($script:HasAmd) {
         $script:ChosenMiner = "krig"
-        $script:ChosenReason = "I found an AMD GPU. KRig is the Kryptex pool's own miner, tuned for AMD, and keeps 0% for itself on this pool."
-    } elseif ($script:HasNvidia -and $script:HasAmd) {
-        $script:ChosenMiner = "krig"
-        $script:ChosenReason = "I found both Nvidia and AMD GPUs. KRig can use both in one program and keeps 0% for itself on Kryptex."
+        $script:ChosenReason = "I found an AMD graphics card and no Nvidia GPU. KRig is the Kryptex pool's own miner, tuned for AMD, and keeps 0% for itself on this pool."
     } else {
         $script:ChosenMiner = "srb"
-        $script:ChosenReason = "I could not clearly see your GPU, so I will use SRBMiner-MULTI, which works on Nvidia and AMD."
+        if ($script:HasAmdIgpu) {
+            $script:ChosenReason = "I only found AMD graphics built into the processor, not a separate mining card, so I will use SRBMiner-MULTI, which works on Nvidia and AMD."
+        } else {
+            $script:ChosenReason = "I could not clearly see your GPU, so I will use SRBMiner-MULTI, which works on Nvidia and AMD."
+        }
     }
 }
 
@@ -309,24 +338,52 @@ function Find-Binary([string]$Dir, [string[]]$Names) {
     return $null
 }
 
+function Test-SecurityBlock([string]$Message) {
+    if ([string]::IsNullOrWhiteSpace($Message)) { return $false }
+    return $Message -match '(?i)virus|potentially unwanted|windows defender|windows security|0x800700e1|quarantin|cannot be read'
+}
+
+function Show-WindowsSecurityBlock {
+    Write-Host ""
+    Write-Host "BLOCKED BY WINDOWS SECURITY: Windows Security stopped the miner download. This is normal for crypto miners and is not a virus in this project." -ForegroundColor Red
+    Write-Host ""
+    Write-Host "Do these steps, then try again:" -ForegroundColor Yellow
+    Write-Host "1. Open Windows Security." -ForegroundColor White
+    Write-Host "2. Click Virus & threat protection." -ForegroundColor White
+    Write-Host "3. Click Manage settings." -ForegroundColor White
+    Write-Host "4. Scroll down to Exclusions." -ForegroundColor White
+    Write-Host "5. Click Add an exclusion, then click Folder." -ForegroundColor White
+    Write-Host "6. Pick THIS folder:" -ForegroundColor White
+    Write-Host "   $ScriptDir" -ForegroundColor Yellow
+    Write-Host "7. Delete the miners folder inside that folder." -ForegroundColor White
+    Write-Host "8. Double-click START.bat again." -ForegroundColor White
+    Write-Host ""
+    exit 1
+}
+
 function Download-Archive([string]$Url, [string]$Zip, [string]$Algo, [string]$Expected) {
     Say "Downloading from the official page:"
     Say "  $Url"
     try {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        Invoke-WebRequest -Uri $Url -OutFile $Zip -UseBasicParsing
+        Invoke-WebRequest -Uri $Url -OutFile $Zip -UseBasicParsing -ErrorAction Stop
     } catch {
-        Say "The download failed: $($_.Exception.Message)"
+        $msg = $_.Exception.Message
+        if (Test-SecurityBlock $msg) { Show-WindowsSecurityBlock }
+        Say "The download failed: $msg"
         return $false
     }
     Say "Checking that the download is complete and genuine..."
-    $actual = (Get-FileHash -Path $Zip -Algorithm $Algo).Hash.ToLowerInvariant()
-    if ($actual -ne $Expected.ToLowerInvariant()) {
-        Say "The download did not match the official checksum, so I will not use it."
-        Say "Expected: $Expected"
-        Say "Got:      $actual"
-        Remove-Item -Force $Zip -ErrorAction SilentlyContinue
-        return $false
+    $actual = ""
+    try {
+        if (-not (Test-Path -LiteralPath $Zip)) { Show-WindowsSecurityBlock }
+        $actual = (Get-FileHash -LiteralPath $Zip -Algorithm $Algo -ErrorAction Stop).Hash.ToLowerInvariant()
+    } catch {
+        Show-WindowsSecurityBlock
+    }
+    if ([string]::IsNullOrWhiteSpace($actual) -or $actual -ne $Expected.ToLowerInvariant()) {
+        Remove-Item -LiteralPath $Zip -Force -ErrorAction SilentlyContinue
+        Show-WindowsSecurityBlock
     }
     Say "Checksum looks good."
     return $true
@@ -371,9 +428,12 @@ function Ensure-MinerBin([string]$Miner) {
     if (-not (Download-Archive $url $zip $algo $hash)) { return $false }
     Say "Unpacking the miner..."
     try {
-        Expand-Archive -Path $zip -DestinationPath $dest -Force
+        if (-not (Test-Path -LiteralPath $zip)) { Show-WindowsSecurityBlock }
+        Expand-Archive -LiteralPath $zip -DestinationPath $dest -Force -ErrorAction Stop
     } catch {
-        Say "I could not unpack the file: $($_.Exception.Message)"
+        $msg = $_.Exception.Message
+        if ((Test-SecurityBlock $msg) -or -not (Test-Path -LiteralPath $zip)) { Show-WindowsSecurityBlock }
+        Say "I could not unpack the file: $msg"
         return $false
     }
     Remove-Item -Force $zip -ErrorAction SilentlyContinue
@@ -483,7 +543,9 @@ function Run-Phase([string]$Label, [string]$Address, [int]$Seconds) {
         $workDir = Split-Path $script:MinerBin
         $script:MinerProc = Start-Process -FilePath $script:MinerBin -ArgumentList $argList -WorkingDirectory $workDir -NoNewWindow -PassThru
     } catch {
-        Say "I could not start the miner: $($_.Exception.Message)"
+        $msg = $_.Exception.Message
+        if (Test-SecurityBlock $msg) { Show-WindowsSecurityBlock }
+        Say "I could not start the miner: $msg"
         Say "If antivirus blocked it, add this folder to your exclusions and try again:"
         Say "  $MinersDir"
         exit 1

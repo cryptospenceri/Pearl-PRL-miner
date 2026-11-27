@@ -147,17 +147,35 @@ validate_settings() {
   if [[ -z "${MINER_CHOICE}" ]]; then MINER_CHOICE="auto"; fi
 }
 
+# A separate AMD card says RX, Radeon Pro, or Instinct.
+# Built-in graphics do not: "AMD Radeon(TM) Graphics", "Radeon Vega", "Radeon 780M", "Radeon 680M".
+is_discrete_amd() {
+  echo "$1" | grep -qiE 'Radeon[[:space:]]+Pro|Instinct|(^|[^A-Za-z])RX([^A-Za-z]|$)'
+}
+
+gpu_note_add() {
+  local note="$1"
+  local existing
+  if [[ ${#GPU_NOTES[@]} -gt 0 ]]; then
+    for existing in "${GPU_NOTES[@]}"; do
+      [[ "${existing}" == "${note}" ]] && return 0
+    done
+  fi
+  GPU_NOTES+=("${note}")
+}
+
 # Look at the graphics chips (GPUs) in this computer.
 detect_gpus() {
   HAS_NVIDIA=0
   HAS_AMD=0
-  GPU_NAMES=()
+  HAS_AMD_IGPU=0
+  GPU_NOTES=()
 
   if command -v nvidia-smi >/dev/null 2>&1; then
     while IFS= read -r line; do
       [[ -z "${line}" ]] && continue
-      GPU_NAMES+=("${line}")
       HAS_NVIDIA=1
+      gpu_note_add "${line} (Nvidia)"
     done < <(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null || true)
   fi
 
@@ -165,28 +183,38 @@ detect_gpus() {
     while IFS= read -r line; do
       [[ -z "${line}" ]] && continue
       local name="${line}"
-      if echo "${name}" | grep -qiE 'nvidia|geforce|quadro|tesla'; then
+      if echo "${name}" | grep -qiE 'nvidia|geforce|quadro|tesla|gtx|rtx'; then
         HAS_NVIDIA=1
-        GPU_NAMES+=("${name}")
+        gpu_note_add "${name} (Nvidia)"
       elif echo "${name}" | grep -qiE 'amd|ati|radeon|advanced micro devices'; then
-        HAS_AMD=1
-        GPU_NAMES+=("${name}")
+        if is_discrete_amd "${name}"; then
+          HAS_AMD=1
+          gpu_note_add "${name} (AMD graphics card)"
+        else
+          HAS_AMD_IGPU=1
+          gpu_note_add "${name} (AMD graphics built into the processor, ignored)"
+        fi
       fi
     done < <(lspci 2>/dev/null | grep -iE 'VGA|3D|Display' || true)
   fi
 
-  # Unique-ish short list for display
-  if [[ ${#GPU_NAMES[@]} -eq 0 ]]; then
+  say "Graphics chips I found:"
+  if [[ ${#GPU_NOTES[@]} -eq 0 ]]; then
+    say "  I could not tell which graphics chip you have."
     GPU_SUMMARY="I could not tell which graphics chip you have."
   else
-    GPU_SUMMARY="$(printf '%s; ' "${GPU_NAMES[@]}" | sed 's/; $//')"
+    local note
+    for note in "${GPU_NOTES[@]}"; do
+      say "  ${note}"
+    done
+    GPU_SUMMARY="$(printf '%s; ' "${GPU_NOTES[@]}" | sed 's/; $//')"
   fi
 }
 
 choose_miner() {
   # Pick the most efficient miner we can justify from public fees and docs.
-  # Nvidia: ForgeMiner (1% fee; Kryptex lists it for strong Nvidia Pearl speed).
-  # AMD, or mixed Nvidia+AMD: KRig (0% fee on Kryptex, tuned for AMD).
+  # Any Nvidia GPU: ForgeMiner (1% fee), even if the processor has AMD graphics built in.
+  # A separate AMD card and no Nvidia: KRig (0% fee on Kryptex).
   # Fallback chain is tried later if a download or start fails.
   if [[ "${MINER_CHOICE}" != "auto" ]]; then
     CHOSEN_MINER="${MINER_CHOICE}"
@@ -194,15 +222,19 @@ choose_miner() {
     return
   fi
 
-  if [[ "${HAS_NVIDIA}" -eq 1 && "${HAS_AMD}" -eq 0 ]]; then
+  if [[ "${HAS_NVIDIA}" -eq 1 ]]; then
     CHOSEN_MINER="forge"
-    CHOSEN_REASON="I found an Nvidia GPU. ForgeMiner is built for Nvidia Pearl mining and keeps a 1% miner fee. PeakMiner and SRBMiner keep 2%."
-  elif [[ "${HAS_AMD}" -eq 1 && "${HAS_NVIDIA}" -eq 0 ]]; then
+    if [[ "${HAS_AMD_IGPU}" -eq 1 && "${HAS_AMD}" -eq 0 ]]; then
+      CHOSEN_REASON="I found an Nvidia GPU. I also found AMD graphics built into the processor, and those do not count. ForgeMiner is built for Nvidia Pearl mining and keeps a 1% miner fee. PeakMiner and SRBMiner keep 2%."
+    else
+      CHOSEN_REASON="I found an Nvidia GPU. ForgeMiner is built for Nvidia Pearl mining and keeps a 1% miner fee. PeakMiner and SRBMiner keep 2%."
+    fi
+  elif [[ "${HAS_AMD}" -eq 1 ]]; then
     CHOSEN_MINER="krig"
-    CHOSEN_REASON="I found an AMD GPU. KRig is the Kryptex pool's own miner, tuned for AMD, and keeps 0% for itself on this pool."
-  elif [[ "${HAS_NVIDIA}" -eq 1 && "${HAS_AMD}" -eq 1 ]]; then
-    CHOSEN_MINER="krig"
-    CHOSEN_REASON="I found both Nvidia and AMD GPUs. KRig can use both in one program and keeps 0% for itself on Kryptex."
+    CHOSEN_REASON="I found an AMD graphics card and no Nvidia GPU. KRig is the Kryptex pool's own miner, tuned for AMD, and keeps 0% for itself on this pool."
+  elif [[ "${HAS_AMD_IGPU}" -eq 1 ]]; then
+    CHOSEN_MINER="srb"
+    CHOSEN_REASON="I only found AMD graphics built into the processor, not a separate mining card, so I will use SRBMiner-MULTI, which works on Nvidia and AMD."
   else
     CHOSEN_MINER="srb"
     CHOSEN_REASON="I could not clearly see your GPU, so I will use SRBMiner-MULTI, which works on Nvidia and AMD."
