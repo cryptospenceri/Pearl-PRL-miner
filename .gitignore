@@ -1,0 +1,16 @@
+# Downloaded official miner files (never commit these)
+miners/
+SRBMiner-MULTI
+SRBMiner-MULTI.exe
+SRBMiner-Multi-*/
+peakminer
+peakminer.exe
+PeakMiner*/
+forge
+forge.exe
+ForgeMiner*/
+krig-miner
+krig-miner.exe
+krig*/
+*.zip
+*.tar.gz

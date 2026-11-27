@@ -1,0 +1,40 @@
+# ============================================================
+# Pearl Easy Miner - settings
+# ============================================================
+# Open this file in Notepad (Windows) or any text editor.
+# Change the WALLET line. You can leave the other lines on
+# "auto" if you want the starter to choose for you.
+# Lines that start with # are notes. The miner ignores them.
+# ============================================================
+
+# WALLET = your Pearl wallet address.
+# A wallet address is like your account number for coins.
+# It starts with prl1 and is a long string of letters and numbers.
+# Get one in the official Pearl Wallet app, then paste it here.
+WALLET=PASTE-YOUR-ADDRESS-HERE
+
+# WORKER = a short name for this computer, like home-pc.
+# Use only letters, numbers, and dashes. No spaces.
+WORKER=my-pc
+
+# POOL = the shared computer that collects mining work.
+# "auto" means: try each region and pick the one that answers fastest.
+# Or set one yourself, for example:
+#   prl-us.kryptex.network:7048
+#   prl-eu.kryptex.network:7048
+#   prl-br.kryptex.network:7048
+#   prl-sg.kryptex.network:7048
+#   prl-hk.kryptex.network:7048
+#   prl-ae.kryptex.network:7048
+#   prl-ru.kryptex.network:7048
+#   prl.kryptex.network:7048
+POOL=auto
+
+# MINER = which mining program to use.
+# "auto" means: look at your GPU (graphics chip) and pick a good one.
+# You can also choose one yourself:
+#   forge  = ForgeMiner  (Nvidia, 1% miner fee)
+#   peak   = PeakMiner   (Nvidia, 2% miner fee)
+#   krig   = KRig        (Nvidia and AMD, 0% miner fee on Kryptex)
+#   srb    = SRBMiner-MULTI (Nvidia and AMD, 2% miner fee)
+MINER=auto
