@@ -73,7 +73,7 @@ function Stop-MinerSafely {
 function Load-Config {
     if (-not (Test-Path $ConfigFile)) {
         Say "I cannot find config.txt next to this script."
-        Say "Please keep config.txt in the same folder as mine-pearl.bat."
+        Say "Please keep config.txt in the same folder as START.bat."
         exit 1
     }
 
@@ -105,7 +105,7 @@ function Validate-Settings {
         Say "1. Open the official Pearl Wallet and copy your address (it starts with prl1)."
         Say "2. Open config.txt in this folder."
         Say "3. Replace PASTE-YOUR-ADDRESS-HERE with your address."
-        Say "4. Save the file, then double-click mine-pearl.bat again."
+        Say "4. Save the file, then double-click START.bat again."
         exit 1
     }
 

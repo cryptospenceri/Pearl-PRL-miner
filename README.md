@@ -33,7 +33,7 @@ You can stop anytime with **Ctrl+C**. This tool does **not** start when your com
 ### On Windows
 
 1. Open `config.txt` and paste your Pearl wallet address over `PASTE-YOUR-ADDRESS-HERE`. (A wallet address is like your account number for coins. It starts with `prl1`.)
-2. Double-click `mine-pearl.bat`.
+2. Double-click `START.bat`.
 3. Leave the window open. The first time, it may download a miner and pick the closest pool. When you see the word `accepted`, you are mining.
 
 ### On Linux
@@ -96,7 +96,7 @@ Kryptex says some of these miners can use **gzip compression** (a way to send le
    - `POOL` — leave it on `auto` to pick the closest region, or type a pool yourself
    - `MINER` — leave it on `auto`, or pick one of the names above
 3. **Start the miner.**
-   - Windows: double-click `mine-pearl.bat`
+   - Windows: double-click `START.bat`
    - Linux: run `./mine-pearl.sh`
 4. **Watch the window.** You should see `accepted` after a short time. You can also check your address on the [Kryptex Pearl pool page](https://pool.kryptex.com/prl).
 
