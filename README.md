@@ -32,6 +32,8 @@ You can stop anytime with **Ctrl+C**. This tool does **not** start when your com
 
 Windows Security often stops the miner download. This is normal for crypto miners. It is not a virus in this project.
 
+`START.bat` tries to add the exclusion for this folder automatically. Windows will ask you to click Yes. If that does not work, use the steps below.
+
 When that happens, the window shows a red line that starts with **BLOCKED BY WINDOWS SECURITY**.
 
 Do this:
